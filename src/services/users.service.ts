@@ -1,4 +1,9 @@
-import type { PaginatedUsers, User, UserSearchParams } from "../types/user.types";
+import type {
+  PaginatedUsers,
+  RawPaginatedResponse,
+  User,
+  UserSearchParams,
+} from "../types/user.types";
 import api from "./api";
 
 export async function getAllUsers(): Promise<User[]> {
@@ -17,13 +22,40 @@ function isPaginatedUsers(value: unknown): value is PaginatedUsers {
   return Array.isArray(response.data) && Boolean(response.paging);
 }
 
-export async function getAllUsersWithPage(params: UserSearchParams): Promise<PaginatedUsers> {
-  const response = await api.get<unknown>("/users/advanced-search/page", { params });
-  const payload = response.data;
-  const paginatedUsers = isPaginatedUsers(payload) ? payload : isPaginatedUsers((payload as ApiEnvelope<unknown>)?.data) ? (payload as ApiEnvelope<PaginatedUsers>).data : undefined;
+export async function getAllUsersWithPage(
+  params: UserSearchParams,
+): Promise<PaginatedUsers> {
+  const response = await api.get<RawPaginatedResponse>("/customers", {
+    params,
+    headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` },
+  });
+
+  const rawData = response.data;
+
+  const currentPage = params.page ?? 1;
+
+  const payload = {
+    data: rawData.data || rawData,
+    paging: {
+      currentPage: rawData.page,
+      totalPage: rawData.totalPages,
+      size: rawData.pageSize,
+      totalElements: rawData.totalItems,
+      hasNext: rawData.page < rawData.totalPages,
+      hasPrevious: currentPage > 1,
+    },
+  };
+
+  const paginatedUsers = isPaginatedUsers(payload)
+    ? payload
+    : isPaginatedUsers((payload as ApiEnvelope<unknown>)?.data)
+      ? (payload as ApiEnvelope<PaginatedUsers>).data
+      : undefined;
 
   if (!paginatedUsers) {
-    throw new Error("The users endpoint returned an unexpected response format.");
+    throw new Error(
+      "The users endpoint returned an unexpected response format.",
+    );
   }
 
   return paginatedUsers;

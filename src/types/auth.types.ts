@@ -4,7 +4,14 @@ export interface LoginPayload {
 }
 
 export interface LoginResponse {
+  customer: {
+    address: string;
+    birthdate: string;
+    email: string;
+    fullname: string;
+    id: string;
+    phoneNumber: string;
+    role: string;
+  };
   token: string;
-  role: string;
-  username: string;
 }

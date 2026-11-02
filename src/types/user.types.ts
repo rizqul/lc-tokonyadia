@@ -1,9 +1,11 @@
 export interface User {
-  id: number;
-  name: string;
-  username: string;
+  id: string;
+  fullname: string;
+  birthdate: string;
+  address: string;
+  phoneNumber: string;
   email: string;
-  userRole: string;
+  role: string;
 }
 
 export interface UserSearchParams {
@@ -16,6 +18,15 @@ export interface UserSearchParams {
   size?: number;
   sortBy?: string;
   direction?: string;
+}
+
+export interface RawPaginatedResponse {
+  data: User[];
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  totalItems: number;
+  [key: string]: unknown;
 }
 
 export interface PaginatedUsers {

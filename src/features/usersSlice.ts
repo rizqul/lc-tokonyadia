@@ -8,13 +8,25 @@ interface UsersState {
   error: string | null;
 }
 
-const initialState: UsersState = { result: null, isLoading: false, error: null };
+const initialState: UsersState = {
+  result: null,
+  isLoading: false,
+  error: null,
+};
 
-export const fetchUsers = createAsyncThunk<PaginatedUsers, UserSearchParams, { rejectValue: string }>("users/fetchPage", async (params, { rejectWithValue }) => {
+export const fetchUsers = createAsyncThunk<
+  PaginatedUsers,
+  UserSearchParams,
+  { rejectValue: string }
+>("users/fetchPage", async (params, { rejectWithValue }) => {
   try {
     return await getAllUsersWithPage(params);
   } catch (error) {
-    return rejectWithValue(error instanceof Error ? error.message : "Gagal memuat data user dari server!");
+    return rejectWithValue(
+      error instanceof Error
+        ? error.message
+        : "Gagal memuat data user dari server!",
+    );
   }
 });
 
@@ -34,7 +46,10 @@ const usersSlice = createSlice({
       })
       .addCase(fetchUsers.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload ?? action.error.message ?? "Gagal memuat data user dari server!";
+        state.error =
+          action.payload ??
+          action.error.message ??
+          "Gagal memuat data user dari server!";
       });
   },
 });
