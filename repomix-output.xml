@@ -1,0 +1,1758 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  components/
+    atoms/
+      Button/
+        Button.tsx
+      Input/
+        Input.tsx
+      Label/
+        Label.tsx
+    molecules/
+      FormField/
+        FormField.tsx
+      NavItem/
+        NavItem.tsx
+    organisms/
+      DashboardGrid/
+        DashboardGrid.tsx
+      Footer/
+        Footer.tsx
+      LoginForm/
+        LoginForm.tsx
+      Navbar/
+        Navbar.tsx
+      RegisterForm/
+        RegisterForm.tsx
+      Sidebar/
+        Sidebar.tsx
+    pages/
+      DashboardPage/
+        DashboardPage.tsx
+      LoginPage/
+        LoginPage.tsx
+      NotFound/
+        NotFound.tsx
+      RegisterPage/
+        RegisterPage.tsx
+      UserDetailPage/
+        UserDetailPage.tsx
+      UserPage/
+        UserPage.tsx
+    templates/
+      AppShell/
+        AppShell.tsx
+      AuthLayout/
+        AuthLayout.tsx
+  features/
+    authSlice.tsx
+    uiSlice.tsx
+    usersSlice.ts
+  hooks/
+    useFetch.tsx
+    useLoading.tsx
+    useToggle.tsx
+  routes/
+    AdminGuard.tsx
+    AppRoutes.tsx
+    AuthGuard.tsx
+  services/
+    api.ts
+    auth.services.ts
+    users.services.ts
+  store/
+    store.ts
+  types/
+    auth.types.ts
+    user.types.ts
+  utils/
+    contants/
+      contants-api.ts
+  App.css
+  App.module.css
+  App.tsx
+  index.css
+  main.tsx
+.env.example
+.gitignore
+eslint.config.js
+index.html
+package.json
+README.md
+tailwind.config.js
+tsconfig.app.json
+tsconfig.json
+tsconfig.node.json
+vite.config.ts
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/components/pages/UserDetailPage/UserDetailPage.tsx">
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { User } from "../../../types/user.types";
+import { getUserById } from "../../../services/users.services";
+
+function UserDetailPage() {
+  const { id } = useParams();
+  const [user, setUser] = useState<User>(null);
+
+  useEffect(async () => {
+    try {
+      const currentUser = await getUserById(id!);
+    } catch (error) {
+      console.log(error);
+    }
+  }, []);
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-slate-900">User </h1>
+      <div>{id}</div>
+    </>
+  );
+}
+
+export default UserDetailPage;
+</file>
+
+<file path="src/services/users.services.ts">
+import type {
+  PaginatedUsers,
+  RawPaginatedResponse,
+  User,
+  UserSearchParams,
+} from "../types/user.types";
+import api from "./api";
+
+export async function getAllUsers(): Promise<User[]> {
+  const res = await api.get("/users");
+  return res.data;
+}
+
+interface ApiEnvelope<T> {
+  data: T;
+}
+
+function isPaginatedUsers(value: unknown): value is PaginatedUsers {
+  if (!value || typeof value !== "object") return false;
+
+  const response = value as { data?: unknown; paging?: unknown };
+  return Array.isArray(response.data) && Boolean(response.paging);
+}
+
+export async function getAllUsersWithPage(
+  params: UserSearchParams,
+): Promise<PaginatedUsers> {
+  const response = await api.get<RawPaginatedResponse>("/customers", {
+    params,
+    headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` },
+  });
+  console.log(response);
+
+  const rawData = response.data;
+
+  const currentPage = params.page ?? 1;
+
+  const payload = {
+    data: rawData.data || rawData,
+    paging: {
+      currentPage: rawData.page,
+      totalPage: rawData.totalPages,
+      size: rawData.pageSize,
+      totalElements: rawData.totalItems,
+      hasNext: rawData.page < rawData.totalPages,
+      hasPrevious: currentPage > 1,
+    },
+  };
+
+  const paginatedUsers = isPaginatedUsers(payload)
+    ? payload
+    : isPaginatedUsers((payload as ApiEnvelope<unknown>)?.data)
+      ? (payload as ApiEnvelope<PaginatedUsers>).data
+      : undefined;
+
+  if (!paginatedUsers) {
+    throw new Error(
+      "The users endpoint returned an unexpected response format.",
+    );
+  }
+
+  return paginatedUsers;
+}
+
+export async function getUserById(id: string) {
+  const res = await api.get(`/customer/${id}`);
+  return res.data;
+}
+</file>
+
+<file path="src/components/atoms/Button/Button.tsx">
+import type { ButtonHTMLAttributes } from "react";
+
+function Button({ className = "", type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type={type}
+      className={`rounded-md bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      {...props}
+    />
+  );
+}
+
+export default Button;
+</file>
+
+<file path="src/components/atoms/Input/Input.tsx">
+import type { InputHTMLAttributes } from "react";
+
+function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 ${className}`} {...props} />;
+}
+
+export default Input;
+</file>
+
+<file path="src/components/atoms/Label/Label.tsx">
+import type { LabelHTMLAttributes } from "react";
+
+function Label({ className = "", ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
+  return <label className={`mb-2 inline-block text-sm font-medium text-slate-900 ${className}`} {...props} />;
+}
+
+export default Label;
+</file>
+
+<file path="src/components/molecules/FormField/FormField.tsx">
+import type { InputHTMLAttributes } from "react";
+import Input from "../../atoms/Input/Input";
+import Label from "../../atoms/Label/Label";
+
+interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  error?: string;
+}
+
+function FormField({ id, label, error, ...inputProps }: FormFieldProps) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} {...inputProps} />
+      {error ? (
+        <p id={`${id}-error`} className="mt-1 text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export default FormField;
+</file>
+
+<file path="src/components/molecules/NavItem/NavItem.tsx">
+import { NavLink } from "react-router";
+
+interface NavItemProps {
+  label: string;
+  to: string;
+}
+
+function NavItem({ label, to }: NavItemProps) {
+  return <NavLink to={to} className={({ isActive }) => `block w-full rounded-md px-3 py-2 text-left text-sm font-medium transition-colors ${isActive ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"}`}>{label}</NavLink>;
+}
+
+export default NavItem;
+</file>
+
+<file path="src/components/organisms/DashboardGrid/DashboardGrid.tsx">
+function DashboardGrid() {
+  return (
+    <section>
+      <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+      <p className="mt-2 text-slate-600">Selamat Datang di dashboard admin.</p>
+    </section>
+  );
+}
+export default DashboardGrid;
+</file>
+
+<file path="src/components/organisms/Footer/Footer.tsx">
+function Footer() {
+  return (
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-4 text-sm text-slate-500 sm:px-6 lg:px-8">© {new Date().getFullYear()} Enigma Admin</div>
+    </footer>
+  );
+}
+
+export default Footer;
+</file>
+
+<file path="src/components/organisms/Navbar/Navbar.tsx">
+import { useSelector } from "react-redux";
+import { NavLink } from "react-router";
+import type { RootState } from "../../../store/store";
+
+function Navbar() {
+  const username = useSelector((state: RootState) => state.auth.username);
+
+  return (
+    <header className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-4 px-4 py-3 sm:px-6 lg:px-8 justify-between">
+        <NavLink to="/dashboard" className="mr-4 text-lg font-semibold text-slate-900">
+          Enigma Admin
+        </NavLink>
+        <span className="text-sm text-slate-500">{username}</span>
+      </div>
+    </header>
+  );
+}
+
+export default Navbar;
+</file>
+
+<file path="src/components/organisms/RegisterForm/RegisterForm.tsx">
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import Button from "../../atoms/Button/Button";
+import FormField from "../../molecules/FormField/FormField";
+
+const registerSchema = z
+  .object({
+    email: z.string().email("email is not valid"),
+    password: z.string().min(8, "Password must be at least 4 characters."),
+    confirmPassword: z.string(),
+    address: z.string().min(4, "address must be at least 4 character"),
+    fullname: z.string().min(4, "Name must be at least 4 characters"),
+    birthdate: z.string().date(),
+    phoneNumber: z
+      .string()
+      .regex(/^\d{10}$/, { message: "invalid phone number" }),
+  })
+  .refine(
+    (data) => {
+      if (data.password !== data.confirmPassword) {
+        return false;
+      }
+
+      return true;
+    },
+    {
+      message: "password and confirm password not match",
+      path: ["confirmPassword"],
+    },
+  );
+
+export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+interface RegisterFormProps {
+  error?: string;
+  isLoading: boolean;
+  onSubmit: (values: RegisterFormValues) => Promise<void>;
+}
+
+function RegisterForm({ error, isLoading, onSubmit }: RegisterFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
+
+  return (
+    <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FormField
+        id="fullname"
+        label="Full Name"
+        autoComplete="fullname"
+        error={errors.fullname?.message}
+        {...register("fullname")}
+      />
+      <FormField
+        id="address"
+        label="Address"
+        error={errors.address?.message}
+        {...register("address")}
+      />
+      <FormField
+        id="birthdate"
+        label="Birthdate"
+        type="date"
+        error={errors.birthdate?.message}
+        {...register("birthdate")}
+      />
+      <FormField
+        id="email"
+        label="Email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <FormField
+        id="phoneNumber"
+        label="Phone Number"
+        autoComplete="phoneNumber"
+        error={errors.phoneNumber?.message}
+        {...register("phoneNumber")}
+      />
+      <FormField
+        id="password"
+        label="Password"
+        type="password"
+        error={errors.password?.message}
+        {...register("password")}
+      />
+      <FormField
+        id="confirmPassword"
+        label="Confirm Password"
+        type="password"
+        error={errors.confirmPassword?.message}
+        {...register("confirmPassword")}
+      />
+      {error ? (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" className="w-full" disabled={isLoading}>
+        {isLoading ? "Logging in…" : "Login"}
+      </Button>
+    </form>
+  );
+}
+
+export default RegisterForm;
+</file>
+
+<file path="src/components/pages/DashboardPage/DashboardPage.tsx">
+import DashboardGrid from "../../organisms/DashboardGrid/DashboardGrid";
+
+function DashboardPage() {
+  return <DashboardGrid />;
+}
+export default DashboardPage;
+</file>
+
+<file path="src/components/pages/NotFound/NotFound.tsx">
+import { useNavigate } from "react-router";
+
+function NotFound() {
+  const navigate = useNavigate();
+
+  const handleToLogin = () => {
+    navigate("/login");
+  };
+
+  return (
+    <section className="bg-white dark:bg-gray-900">
+      <div className="py-8 px-4 mx-auto max-w-7xl lg:py-16 lg:px-6">
+        <div className="mx-auto max-w-screen-sm text-center">
+          <h1 className="mb-4 text-7xl tracking-tight font-extrabold lg:text-9xl text-primary-600 dark:text-primary-500">404</h1>
+          <p className="mb-4 text-3xl tracking-tight font-bold text-gray-900 md:text-4xl dark:text-white">Something's missing.</p>
+          <p className="mb-4 text-lg font-light text-gray-500 dark:text-gray-400">Sorry, we can't find that page. You'll find lots to explore on the home page. </p>
+          <button
+            onClick={handleToLogin}
+            className="inline-flex text-white bg-primary-600 hover:bg-primary-800 focus:ring-4 focus:outline-none focus:ring-primary-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:focus:ring-primary-900 my-4"
+          >
+            Go to Loginpage
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default NotFound;
+</file>
+
+<file path="src/components/pages/RegisterPage/RegisterPage.tsx">
+import { isAxiosError } from "axios";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router";
+import { startLoading, stopLoading } from "../../../features/uiSlice";
+import { register } from "../../../services/auth.services";
+import type { AppDispatch, RootState } from "../../../store/store";
+import RegisterForm, {
+  type RegisterFormValues,
+} from "../../organisms/RegisterForm/RegisterForm";
+
+function RegisterPage() {
+  const dispatch = useDispatch<AppDispatch>();
+  const isLoading = useSelector((state: RootState) => state.ui.globalLoading);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [error, setError] = useState<string>();
+
+  const handleSubmit = async (values: RegisterFormValues) => {
+    setError(undefined);
+    dispatch(startLoading());
+
+    try {
+      console.log(values.birthdate);
+
+      const response = await register({
+        ...values,
+        role: "customer",
+        birthdate: new Date(values.birthdate).toISOString(),
+      });
+      console.log(response);
+
+      const destination =
+        (location.state as { from?: { pathname?: string } } | null)?.from
+          ?.pathname ?? "/login";
+
+      navigate(destination, { replace: true });
+    } catch (requestError) {
+      setError(
+        isAxiosError(requestError)
+          ? (requestError.response?.data?.message ??
+              "Tidak dapat masuk. Silahkan periksa kembali data Anda!")
+          : "Tidak dapat masuk. Silahkan ulangi kembali.",
+      );
+    } finally {
+      dispatch(stopLoading());
+    }
+  };
+
+  return (
+    <section className="w-full rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+      <h1 className="text-2xl font-bold text-slate-900">Register</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Selamat datang di Enigmacamp!
+      </p>
+      <div className="mt-8">
+        <RegisterForm
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+          error={error}
+        />
+      </div>
+    </section>
+  );
+}
+
+export default RegisterPage;
+</file>
+
+<file path="src/components/templates/AppShell/AppShell.tsx">
+import { Outlet } from "react-router";
+import Footer from "../../organisms/Footer/Footer";
+import Navbar from "../../organisms/Navbar/Navbar";
+import Sidebar from "../../organisms/Sidebar/Sidebar";
+
+function AppShell() {
+  return <div className="flex min-h-screen flex-col bg-slate-50">
+    <Navbar />
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col md:flex-row">
+      <Sidebar />
+      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8"><Outlet /></main>
+    </div>
+    <Footer />
+  </div>;
+}
+
+export default AppShell;
+</file>
+
+<file path="src/components/templates/AuthLayout/AuthLayout.tsx">
+import { Outlet } from "react-router";
+
+function AuthLayout() {
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8 md:px-8">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center"><Outlet /></div>
+    </main>
+  );
+}
+export default AuthLayout;
+</file>
+
+<file path="src/features/uiSlice.tsx">
+import { createSlice } from "@reduxjs/toolkit";
+
+interface UiState {
+  globalLoading: boolean;
+  globalError: string | null;
+}
+
+const initialState: UiState = {
+  globalLoading: false,
+  globalError: null,
+};
+
+const uiSlice = createSlice({
+  name: "ui",
+  initialState,
+  reducers: {
+    startLoading(state) {
+      state.globalLoading = true;
+      state.globalError = null;
+    },
+    stopLoading(state) {
+      state.globalLoading = false;
+    },
+    setError(state, action: { payload: string | null }) {
+      state.globalError = action.payload;
+    },
+  },
+});
+
+export const { startLoading, stopLoading, setError } = uiSlice.actions;
+export default uiSlice.reducer;
+</file>
+
+<file path="src/hooks/useFetch.tsx">
+import { isAxiosError } from "axios";
+import { useEffect, useState } from "react";
+
+export function useFetch<T>(fetcher: () => Promise<T>) {
+  const [data, setData] = useState<T | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function fetchData() {
+      try {
+        setIsLoading(true);
+        setError(undefined);
+
+        const response = await fetcher();
+
+        if (!isCurrent) return;
+
+        setData(response);
+      } catch (requestError: unknown) {
+        if (!isCurrent) return;
+
+        if (isAxiosError(requestError)) {
+          const message = requestError.response?.data?.message;
+
+          setError(typeof message === "string" ? message : "Something went wrong.");
+	        } else if (requestError instanceof Error) {
+	          setError(requestError.message);
+	        } else {
+	          setError("Something went wrong.");
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    fetchData();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [fetcher]);
+
+  return {
+    data,
+    isLoading,
+    error,
+  };
+}
+</file>
+
+<file path="src/hooks/useLoading.tsx">
+import { useEffect, useState } from "react";
+
+function useLoading(delay: number = 5000) {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [delay]);
+
+  return isLoading;
+}
+
+export default useLoading;
+</file>
+
+<file path="src/routes/AdminGuard.tsx">
+import { useSelector } from "react-redux";
+import type { RootState } from "../store/store";
+import { Navigate, Outlet, useLocation } from "react-router";
+
+function AdminGuard() {
+  const role = useSelector((state: RootState) => state.auth.role);
+  const location = useLocation();
+
+  if (role !== "ROLE_ADMIN" && role !== "ADMIN") {
+    return <Navigate to={role ? "/dashboard" : "/login"} state={{ from: location }} replace />;
+  }
+  return <Outlet />;
+}
+
+export default AdminGuard;
+</file>
+
+<file path="src/routes/AuthGuard.tsx">
+import { useSelector } from "react-redux";
+import type { RootState } from "../store/store";
+import { Navigate, Outlet, useLocation } from "react-router";
+
+function AuthGuard() {
+  const token = useSelector((state: RootState) => state.auth.token);
+  const location = useLocation();
+
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <Outlet />;
+}
+
+export default AuthGuard;
+</file>
+
+<file path="src/utils/contants/contants-api.ts">
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+</file>
+
+<file path="src/App.module.css">
+.button {
+  padding: 16px;
+  font-size: 16px;
+  background-color: navy;
+  color: red;
+}
+
+.primary {
+  background-color: white;
+}
+</file>
+
+<file path=".env.example">
+VITE_API_BASE_URL=http://localhost:5173
+</file>
+
+<file path="eslint.config.js">
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import tseslint from 'typescript-eslint'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+])
+</file>
+
+<file path="index.html">
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>react-lab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="README.md">
+# React + TypeScript + Vite
+
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+
+Currently, two official plugins are available:
+
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
+```
+
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
+```
+</file>
+
+<file path="tailwind.config.js">
+export default {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        primary: {
+          50: "#eff6ff",
+          100: "#dbeafe",
+          200: "#bfdbfe",
+          300: "#93c5fd",
+          400: "#60a5fa",
+          500: "#3b82f6",
+          600: "#2563eb",
+          700: "#1d4ed8",
+          800: "#1e40af",
+          900: "#1e3a8a",
+          950: "#172554",
+        },
+      },
+    },
+  },
+};
+</file>
+
+<file path="tsconfig.app.json">
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "allowArbitraryExtensions": true,
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+</file>
+
+<file path="tsconfig.json">
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+</file>
+
+<file path="tsconfig.node.json">
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts"]
+}
+</file>
+
+<file path="src/hooks/useToggle.tsx">
+import { useCallback, useState } from "react";
+
+export function useToggleWithCallback() {
+  const [value, setValue] = useState(false);
+
+  const toggle = useCallback(() => {
+    setValue((prev) => !prev);
+  }, []);
+
+  return { value, toggle };
+}
+</file>
+
+<file path=".gitignore">
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+.env
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+</file>
+
+<file path="src/components/organisms/LoginForm/LoginForm.tsx">
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import Button from "../../atoms/Button/Button";
+import FormField from "../../molecules/FormField/FormField";
+
+const loginSchema = z.object({
+  email: z.string().min(4, "Username must be at least 4 characters."),
+  password: z.string().min(4, "Password must be at least 4 characters."),
+});
+export type LoginFormValues = z.infer<typeof loginSchema>;
+
+interface LoginFormProps {
+  error?: string;
+  isLoading: boolean;
+  onSubmit: (values: LoginFormValues) => Promise<void>;
+}
+
+function LoginForm({ error, isLoading, onSubmit }: LoginFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
+
+  return (
+    <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FormField
+        id="username"
+        label="Username"
+        autoComplete="username"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <FormField
+        id="password"
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...register("password")}
+      />
+      {error ? (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" className="w-full" disabled={isLoading}>
+        {isLoading ? "Logging in…" : "Login"}
+      </Button>
+    </form>
+  );
+}
+
+export default LoginForm;
+</file>
+
+<file path="src/components/organisms/Sidebar/Sidebar.tsx">
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router";
+import { logout } from "../../../features/authSlice";
+import NavItem from "../../molecules/NavItem/NavItem";
+import Button from "../../atoms/Button/Button";
+import type { RootState } from "../../../store/store";
+
+function Sidebar() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const role = useSelector((state: RootState) => state.auth.role);
+
+  const handleLogout = () => {
+    dispatch(logout());
+
+    navigate("/login", {
+      replace: true,
+      state: null,
+    });
+  };
+  return (
+    <aside className="border-r border-slate-200 bg-white p-3 md:w-56 flex flex-col justify-between">
+      <nav aria-label="Sidebar navigation" className="space-y-1">
+        <NavItem label="Dashboard" to="/dashboard" />
+        {role === "admin" && <NavItem label="Users" to="/users" />}
+      </nav>
+      <Button type="button" onClick={handleLogout}>
+        Logout
+      </Button>
+    </aside>
+  );
+}
+
+export default Sidebar;
+</file>
+
+<file path="src/components/pages/LoginPage/LoginPage.tsx">
+import { isAxiosError } from "axios";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router";
+import { loginSuccess } from "../../../features/authSlice";
+import { startLoading, stopLoading } from "../../../features/uiSlice";
+import { login } from "../../../services/auth.services";
+import type { AppDispatch, RootState } from "../../../store/store";
+import LoginForm, {
+  type LoginFormValues,
+} from "../../organisms/LoginForm/LoginForm";
+
+function LoginPage() {
+  const dispatch = useDispatch<AppDispatch>();
+  const isLoading = useSelector((state: RootState) => state.ui.globalLoading);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [error, setError] = useState<string>();
+
+  const handleSubmit = async (values: LoginFormValues) => {
+    setError(undefined);
+    dispatch(startLoading());
+
+    try {
+      const response = await login(values);
+      dispatch(loginSuccess(response));
+
+      const destination =
+        (location.state as { from?: { pathname?: string } } | null)?.from
+          ?.pathname ?? "/dashboard";
+
+      navigate(destination, { replace: true });
+    } catch (requestError) {
+      setError(
+        isAxiosError(requestError)
+          ? (requestError.response?.data?.message ??
+              "Tidak dapat masuk. Silahkan periksa kembali data Anda!")
+          : "Tidak dapat masuk. Silahkan ulangi kembali.",
+      );
+    } finally {
+      dispatch(stopLoading());
+    }
+  };
+
+  return (
+    <section className="w-full rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+      <h1 className="text-2xl font-bold text-slate-900">Login</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Selamat datang di Enigmacamp!
+      </p>
+      <div className="mt-8">
+        <LoginForm
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+          error={error}
+        />
+      </div>
+    </section>
+  );
+}
+
+export default LoginPage;
+</file>
+
+<file path="src/components/pages/UserPage/UserPage.tsx">
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchUsers } from "../../../features/usersSlice";
+import type { AppDispatch, RootState } from "../../../store/store";
+import Button from "../../atoms/Button/Button";
+import { useNavigate } from "react-router";
+
+function UserPage() {
+  const dispatch = useDispatch<AppDispatch>();
+  const { result, isLoading, error } = useSelector(
+    (state: RootState) => state.users,
+  );
+  const [page, setPage] = useState(1);
+  const pageSize = 3;
+  const paging = result?.paging;
+  const currentPage = paging?.currentPage ?? page;
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    void dispatch(
+      fetchUsers({ page, size: pageSize, sortBy: "name", direction: "asc" }),
+    );
+  }, [dispatch, page]);
+
+  const users = result?.data ?? [];
+
+  return (
+    <section>
+      <h1 className="text-2xl font-bold text-slate-900">Users</h1>
+      {error ? (
+        <p role="alert" className="mt-6 text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Username</th>
+              <th className="px-4 py-3">Email</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-slate-500">
+                  Loading users...
+                </td>
+              </tr>
+            ) : users.length ? (
+              users.map((user) => (
+                <tr key={user.id} className="border-t border-slate-100">
+                  <td className="px-4 py-3">{user.fullname}</td>
+                  <td className="px-4 py-3">
+                    {new Date(user.birthdate).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3">{user.email}</td>
+                  <td className="px-4 py-3">{user.role}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          navigate(`/users/${user.id}`);
+                        }}
+                        className="bg-green-200 p-1 text-green-700 rounded-md"
+                      >
+                        detail
+                      </button>
+                      <button className="bg-amber-200 text-amber-700 p-1 rounded-md">
+                        update
+                      </button>
+                      <button className="bg-red-200 text-red-700 p-1 rounded-md">
+                        delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-slate-500">
+                  User tidak ditemukan
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <Button
+          disabled={isLoading || !paging?.hasPrevious}
+          onClick={() => setPage(currentPage - 1)}
+        >
+          Previous
+        </Button>
+        <span aria-live="polite" className="text-sm text-slate-600">
+          Page {currentPage}
+          {paging
+            ? ` of ${paging.totalPage} · ${paging.totalElements} users`
+            : ""}
+        </span>
+        <Button
+          disabled={isLoading || !paging?.hasNext}
+          onClick={() => setPage(currentPage + 1)}
+        >
+          Next
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+export default UserPage;
+</file>
+
+<file path="src/features/usersSlice.ts">
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { getAllUsersWithPage, getUserById } from "../services/users.services";
+import type {
+  PaginatedUsers,
+  User,
+  UserSearchParams,
+} from "../types/user.types";
+
+interface UsersState {
+  result: PaginatedUsers | null;
+  selectedUser: User | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const initialState: UsersState = {
+  result: null,
+  selectedUser: null,
+  isLoading: false,
+  error: null,
+};
+
+export const fetchUsers = createAsyncThunk<
+  PaginatedUsers,
+  UserSearchParams,
+  { rejectValue: string }
+>("users/fetchPage", async (params, { rejectWithValue }) => {
+  try {
+    return await getAllUsersWithPage(params);
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error
+        ? error.message
+        : "Gagal memuat data user dari server!",
+    );
+  }
+});
+
+export const fetchUserById = createAsyncThunk<
+  User,
+  string,
+  { rejectValue: string }
+>("users/fetchUser", async (id, { rejectWithValue }) => {
+  try {
+    return await getUserById(id);
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error
+        ? error.message
+        : "gagal memuat user detail dari server",
+    );
+  }
+});
+
+const usersSlice = createSlice({
+  name: "users",
+  initialState,
+  reducers: {},
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchUsers.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchUsers.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.result = action.payload;
+      })
+      .addCase(fetchUsers.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error =
+          action.payload ??
+          action.error.message ??
+          "Gagal memuat data user dari server!";
+      })
+      .addCase(fetchUserById.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchUserById.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.selectedUser = action.payload;
+      });
+  },
+});
+
+export default usersSlice.reducer;
+</file>
+
+<file path="src/App.css">
+
+</file>
+
+<file path="src/index.css">
+@config "../tailwind.config.js";
+@import "tailwindcss";
+</file>
+
+<file path="src/main.tsx">
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import App from "./App.tsx";
+import { Provider } from "react-redux";
+import { store } from "./store/store.ts";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Provider store={store}>
+      <App />
+    </Provider>
+  </StrictMode>,
+);
+</file>
+
+<file path="src/types/auth.types.ts">
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  customer: {
+    address: string;
+    birthdate: string;
+    email: string;
+    fullname: string;
+    id: string;
+    phoneNumber: string;
+    role: string;
+  };
+  token: string;
+}
+
+export interface RegisterPayload {
+  address: string;
+  birthdate: string;
+  email: string;
+  fullname: string;
+  password: string;
+  phoneNumber: string;
+  role?: string;
+}
+
+export interface RegisterResponse {
+  address: string;
+  birthdate: string;
+  email: string;
+  fullname: string;
+  id: string;
+  password: string;
+  phoneNumber: string;
+  role: string;
+}
+</file>
+
+<file path="src/types/user.types.ts">
+export interface User {
+  id: string;
+  fullname: string;
+  birthdate: string;
+  address: string;
+  phoneNumber: string;
+  email: string;
+  role: string;
+}
+
+export interface UserSearchParams {
+  name?: string;
+  username?: string;
+  email?: string;
+  role?: string;
+  createdAt?: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  direction?: string;
+}
+
+export interface RawPaginatedResponse {
+  data: User[];
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  totalItems: number;
+  [key: string]: unknown;
+}
+
+export interface PaginatedUsers {
+  data: User[];
+  paging: {
+    currentPage: number;
+    totalPage: number;
+    size: number;
+    totalElements: number;
+    hasNext: boolean;
+    hasPrevious: boolean;
+  };
+}
+</file>
+
+<file path="src/features/authSlice.tsx">
+import { createSlice } from "@reduxjs/toolkit";
+import type { LoginResponse } from "../types/auth.types";
+
+interface AuthState {
+  token: string | null;
+  role: string | null;
+  email: string | null;
+}
+
+const initialState: AuthState = {
+  token: sessionStorage.getItem("token"),
+  role: sessionStorage.getItem("role"),
+  email: sessionStorage.getItem("email"),
+};
+
+const authSlice = createSlice({
+  name: "auth",
+  initialState,
+  reducers: {
+    loginSuccess: (state, action: { payload: LoginResponse }) => {
+      // simpan data menjadi state global untuk dibawa ketika hit endpoint lain
+      state.token = action.payload.token;
+      state.role = action.payload.customer.role;
+      state.email = action.payload.customer.email;
+
+      // disimpan di session storage, jadi ketika browser kita refresh kita tidak harus login lagi karena jwt sudah tersimpan di session storage
+      sessionStorage.setItem("token", action.payload.token);
+      sessionStorage.setItem("role", action.payload.customer.role);
+      sessionStorage.setItem("email", action.payload.customer.email);
+    },
+    logout: (state) => {
+      state.token = null;
+      state.role = null;
+      state.email = null;
+
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("role");
+      sessionStorage.removeItem("username");
+    },
+  },
+});
+
+export const { loginSuccess, logout } = authSlice.actions;
+export default authSlice.reducer;
+</file>
+
+<file path="src/routes/AppRoutes.tsx">
+import { Navigate, Route, Routes } from "react-router";
+import AppShell from "../components/templates/AppShell/AppShell";
+import LoginPage from "../components/pages/LoginPage/LoginPage";
+import NotFound from "../components/pages/NotFound/NotFound";
+import UserPage from "../components/pages/UserPage/UserPage";
+import AuthLayout from "../components/templates/AuthLayout/AuthLayout";
+import AuthGuard from "./AuthGuard";
+import AdminGuard from "./AdminGuard";
+import DashboardPage from "../components/pages/DashboardPage/DashboardPage";
+import RegisterPage from "../components/pages/RegisterPage/RegisterPage";
+import UserDetailPage from "../components/pages/UserDetailPage/UserDetailPage";
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<AuthGuard />}>
+        <Route element={<AppShell />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route element={<AdminGuard />}></Route>
+          <Route path="/users" element={<UserPage />} />
+          <Route path="/users/:id" element={<UserDetailPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+export default AppRoutes;
+</file>
+
+<file path="src/services/api.ts">
+import axios from "axios";
+import { BASE_URL } from "../utils/contants/contants-api";
+
+const api = axios.create({
+  baseURL: `${BASE_URL ?? ""}/api/v1`,
+  timeout: 5000,
+});
+
+// interceptor -> satpam -> orang keluar dan orang masuk
+// interceptor -> request dan response
+// request
+api.interceptors.request.use((config) => {
+  // Required when the Java API is exposed through an ngrok free-domain tunnel.
+  config.headers["ngrok-skip-browser-warning"] = "true";
+
+  const token = sessionStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// response
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    return Promise.reject(error);
+  },
+);
+
+export default api;
+</file>
+
+<file path="src/store/store.ts">
+import { configureStore } from "@reduxjs/toolkit";
+import authReducer from "../features/authSlice";
+import uiReducer from "../features/uiSlice";
+import usersReducer from "../features/usersSlice";
+
+export const store = configureStore({
+  reducer: {
+    auth: authReducer,
+    ui: uiReducer,
+    users: usersReducer,
+  },
+});
+
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
+</file>
+
+<file path="src/services/auth.services.ts">
+import type {
+  LoginPayload,
+  LoginResponse,
+  RegisterPayload,
+  RegisterResponse,
+} from "../types/auth.types";
+import api from "./api";
+
+export async function login(payload: LoginPayload): Promise<LoginResponse> {
+  const res = await api.post("/auth/login", payload);
+
+  return res.data;
+}
+
+export async function register(
+  payload: RegisterPayload,
+): Promise<RegisterResponse> {
+  const res = await api.post("/auth/register", payload);
+
+  return res.data;
+}
+</file>
+
+<file path="vite.config.ts">
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      "/api/v1": {
+        target: "http://localhost:8080/",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
+});
+</file>
+
+<file path="package.json">
+{
+  "name": "react-lab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^6.0.0",
+    "@reduxjs/toolkit": "^2.13.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "axios": "^1.21.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.90.0",
+    "react-redux": "^9.3.0",
+    "react-router": "^8.5.0",
+    "tailwindcss": "^4.3.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "eslint": "^10.10.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.6",
+    "globals": "^17.12.0",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.69.0",
+    "vite": "^8.3.0"
+  }
+}
+</file>
+
+<file path="src/App.tsx">
+import { BrowserRouter } from "react-router";
+
+import "./App.css";
+import AppRoutes from "./routes/AppRoutes";
+
+function App() {
+  return (
+    <>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </>
+  );
+}
+
+export default App;
+</file>
+
+</files>

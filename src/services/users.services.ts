@@ -29,6 +29,7 @@ export async function getAllUsersWithPage(
     params,
     headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` },
   });
+  console.log(response);
 
   const rawData = response.data;
 
@@ -59,4 +60,9 @@ export async function getAllUsersWithPage(
   }
 
   return paginatedUsers;
+}
+
+export async function getUserById(id: string) {
+  const res = await api.get(`/customers/${id}`);
+  return res.data;
 }

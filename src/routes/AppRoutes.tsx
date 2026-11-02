@@ -8,6 +8,7 @@ import AuthGuard from "./AuthGuard";
 import AdminGuard from "./AdminGuard";
 import DashboardPage from "../components/pages/DashboardPage/DashboardPage";
 import RegisterPage from "../components/pages/RegisterPage/RegisterPage";
+import UserDetailPage from "../components/pages/UserDetailPage/UserDetailPage";
 
 function AppRoutes() {
   return (
@@ -22,6 +23,7 @@ function AppRoutes() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route element={<AdminGuard />}></Route>
           <Route path="/users" element={<UserPage />} />
+          <Route path="/users/:id" element={<UserDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

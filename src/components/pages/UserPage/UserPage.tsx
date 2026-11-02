@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchUsers } from "../../../features/usersSlice";
 import type { AppDispatch, RootState } from "../../../store/store";
 import Button from "../../atoms/Button/Button";
+import { useNavigate } from "react-router";
 
 function UserPage() {
   const dispatch = useDispatch<AppDispatch>();
@@ -13,6 +14,8 @@ function UserPage() {
   const pageSize = 3;
   const paging = result?.paging;
   const currentPage = paging?.currentPage ?? page;
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     void dispatch(
@@ -38,6 +41,7 @@ function UserPage() {
               <th className="px-4 py-3">Username</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -56,6 +60,24 @@ function UserPage() {
                   </td>
                   <td className="px-4 py-3">{user.email}</td>
                   <td className="px-4 py-3">{user.role}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          navigate(`/users/${user.id}`);
+                        }}
+                        className="bg-green-200 p-1 text-green-700 rounded-md"
+                      >
+                        detail
+                      </button>
+                      <button className="bg-amber-200 text-amber-700 p-1 rounded-md">
+                        update
+                      </button>
+                      <button className="bg-red-200 text-red-700 p-1 rounded-md">
+                        delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))
             ) : (
