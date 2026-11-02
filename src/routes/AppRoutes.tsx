@@ -7,12 +7,14 @@ import AuthLayout from "../components/templates/AuthLayout/AuthLayout";
 import AuthGuard from "./AuthGuard";
 import AdminGuard from "./AdminGuard";
 import DashboardPage from "../components/pages/DashboardPage/DashboardPage";
+import RegisterPage from "../components/pages/RegisterPage/RegisterPage";
 
 function AppRoutes() {
   return (
     <Routes>
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<AuthGuard />}>
         <Route element={<AppShell />}>
